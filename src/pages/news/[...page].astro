@@ -1,0 +1,12 @@
+---
+import Archive from '../../layouts/Archive.astro';
+import { getPosts } from '../../lib/posts';
+import { pagePaths } from '../../lib/paging';
+
+export async function getStaticPaths() {
+  const posts = await getPosts();
+  return pagePaths(posts.length).map(({ page, param }) => ({ params: { page: param }, props: { page, posts } }));
+}
+const { page, posts } = Astro.props;
+---
+<Archive label="所有文章" baseUrl="/news/" posts={posts} page={page} withSticky hiddenHeading="所有文章" crumbs={[{ name: '首頁', url: '/' }, { name: '所有文章' }]} crumbPages={false} />

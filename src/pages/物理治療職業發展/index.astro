@@ -1,0 +1,13 @@
+---
+import Page from '../../layouts/Page.astro';
+import { CoverList } from '../../components/PostLists';
+import { getPosts, inCategory, isoUtc, toCard } from '../../lib/posts';
+
+const posts = (await getPosts()).filter((p) => inCategory(p, 'physio-career')).slice(0, 10);
+const newest = posts[0].data;
+---
+<Page title="物理治療職業發展 - Healthergo官方網站" url="/物理治療職業發展/" modified={isoUtc(newest.updated ?? newest.date)} crumbs={[{ name: '首頁', url: '/' }, { name: '物理治療職業發展' }]} bodyClass="page">
+  <article class="page type-page hentry"><header class="entry-header"></header><div class="entry-content">
+    <CoverList posts={posts.map(toCard)} withExcerpt />
+  </div></article>
+</Page>

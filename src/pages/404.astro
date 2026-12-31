@@ -1,0 +1,13 @@
+---
+import Page from '../layouts/Page.astro';
+import { getPosts, displayTitle, postUrl } from '../lib/posts';
+const recent = (await getPosts()).slice(0, 5);
+---
+<Page title="找不到符合條件的頁面 - Healthergo官方網站" url="/404.html" noindex heading="很抱歉，找不到符合條件的頁面。" crumbs={[{ name: '首頁', url: '/' }, { name: '找不到頁面' }]}>
+  <section class="error-404 not-found"><div class="page-content">
+    <p>在這裡找不到符合條件的項目，請改用以下連結，或<a href="/">回到首頁</a>。</p>
+    <div class="widget widget_recent_entries"><h2 class="widgettitle">近期文章</h2>
+      <ul>{recent.map((p) => <li><a href={postUrl(p)}>{displayTitle(p)}</a></li>)}</ul>
+    </div>
+  </div></section>
+</Page>

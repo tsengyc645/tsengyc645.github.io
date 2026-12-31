@@ -1,0 +1,66 @@
+---
+import Page from './Page.astro';
+import { ArchiveList } from '../components/PostLists';
+import { toCard, type Post } from '../lib/posts';
+import { POSTS_PER_PAGE, SITE_NAME } from '../site.config';
+import type { Crumb } from '../lib/schema';
+
+interface Props {
+  /** 瀏覽器分頁上的名稱，例如「〈久坐〉彙整頁面」 */
+  label: string;
+  baseUrl: string;
+  posts: Post[];
+  page: number;
+  crumbs: Crumb[];
+  heading?: string;
+  headingNote?: string;
+  hiddenHeading?: string;
+  description?: string;
+  socialDescription?: string;
+  profile?: boolean;
+  /** 第 1 頁最上面加上置頂文章 */
+  withSticky?: boolean;
+  /** 所有文章頁的麵包屑不顯示頁碼，跟原站一樣 */
+  crumbPages?: boolean;
+}
+const { label, baseUrl, posts, page, crumbs, heading, headingNote, hiddenHeading, description, socialDescription, profile, withSticky, crumbPages = true } = Astro.props;
+const total = Math.ceil(posts.length / POSTS_PER_PAGE);
+const own = posts.slice((page - 1) * POSTS_PER_PAGE, page * POSTS_PER_PAGE);
+const sticky = withSticky && page === 1 ? posts.filter((p) => p.data.sticky && !own.includes(p)) : [];
+const items = [...sticky, ...own];
+const urlOf = (n: number) => (n === 1 ? baseUrl : `${baseUrl}page/${n}/`);
+const older = page < total ? urlOf(page + 1) : undefined;
+const newer = page > 1 ? urlOf(page - 1) : undefined;
+const title = `${label}${page > 1 ? ` - 第 ${page} 頁，總計 ${total} 頁` : ''}${profile ? '' : ` - ${SITE_NAME}`}`;
+const trail = page > 1 && crumbPages ? [...crumbs.slice(0, -1), { ...crumbs.at(-1)!, url: baseUrl }, { name: `第 ${page} 頁` }] : crumbs;
+const first = items.find((p) => p.data.cover);
+---
+<Page
+  type={profile ? 'ProfilePage' : 'CollectionPage'}
+  ogType={profile ? 'profile' : 'article'}
+  title={title}
+  url={urlOf(page)}
+  crumbs={trail}
+  heading={heading}
+  headingNote={headingNote}
+  description={description}
+  socialDescription={socialDescription}
+  bodyClass={hiddenHeading ? 'blog' : 'archive'}
+  prev={newer}
+  next={older}
+  withAuthor={profile}
+  shareImage={profile ? '/wp-content/uploads/2026/12/healthergo-about-portrait.webp' : undefined}
+  image={first && { url: first.data.cover!, width: first.data.coverWidth, height: first.data.coverHeight, caption: first.data.coverAlt }}
+>
+  {hiddenHeading && <header><h1 class="page-title screen-reader-text">{hiddenHeading}</h1></header>}
+  <ArchiveList posts={items.map(toCard)} />
+  {(older || newer) && (
+    <nav class="navigation posts-navigation" aria-label="文章">
+      <h2 class="screen-reader-text">文章導覽</h2>
+      <div class="nav-links">
+        {older && <div class="nav-previous"><a href={older}>較舊的文章</a></div>}
+        {newer && <div class="nav-next"><a href={newer}>較新的文章</a></div>}
+      </div>
+    </nav>
+  )}
+</Page>

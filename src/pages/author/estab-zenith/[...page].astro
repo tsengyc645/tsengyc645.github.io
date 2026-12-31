@@ -1,0 +1,14 @@
+---
+import Archive from '../../../layouts/Archive.astro';
+import { getPosts } from '../../../lib/posts';
+import { pagePaths } from '../../../lib/paging';
+import { AUTHOR_NAME, AUTHOR_PATH, SITE_NAME } from '../../../site.config';
+
+export async function getStaticPaths() {
+  const posts = await getPosts();
+  return pagePaths(posts.length).map(({ page, param }) => ({ params: { page: param }, props: { page, posts } }));
+}
+const { page, posts } = Astro.props;
+const bio = '物理治療師，國立清華大學工業工程與工程管理學系博士候選人（人因工程組），台灣人因工程學會人因工程專業認證。專長上班族肩頸痠痛、運動傷害與職場人因，為科技業、物流、能源、零售等數十家企業進行人因危害評估與肌肉骨骼諮詢。';
+---
+<Archive label={`《${SITE_NAME}》作者: ${AUTHOR_NAME}`} baseUrl={AUTHOR_PATH} posts={posts} page={page} heading={AUTHOR_NAME} headingNote={bio} crumbs={[{ name: '首頁', url: '/' }, { name: `彙整: ${AUTHOR_NAME}` }]} profile />

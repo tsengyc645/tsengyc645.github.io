@@ -1,0 +1,32 @@
+---
+import Page from '../../layouts/Page.astro';
+import { CoverList, FeaturedPost, PageNumbers } from '../../components/PostLists';
+import { getPosts, isoUtc, latestErgo, toCard } from '../../lib/posts';
+import { pagePaths } from '../../lib/paging';
+import { POSTS_PER_PAGE } from '../../site.config';
+
+export async function getStaticPaths() {
+  const posts = await getPosts();
+  const list = latestErgo(posts, Infinity);
+  return pagePaths(list.length).map(({ page, param }, _, all) => ({
+    params: { page: param },
+    props: { page, total: all.length, list, featured: posts.find((p) => p.data.sticky) },
+  }));
+}
+const { page, total, list, featured } = Astro.props;
+const items = list.slice((page - 1) * POSTS_PER_PAGE, page * POSTS_PER_PAGE);
+const newest = list[0].data;
+---
+<Page
+  title={`人因衛教文章${page > 1 ? ` - 第 ${page} 頁` : ''} - Healthergo官方網站`}
+  url={page > 1 ? `/blog/page/${page}/` : '/blog/'}
+  modified={isoUtc(newest.updated ?? newest.date)}
+  crumbs={[{ name: '首頁', url: '/' }, { name: '人因衛教文章' }]}
+  bodyClass="page"
+>
+  <article class="page type-page hentry"><header class="entry-header"></header><div class="entry-content">
+    {featured && <FeaturedPost post={toCard(featured)} />}
+    <CoverList posts={items.map(toCard)} />
+    <PageNumbers page={page} total={total} baseUrl="/blog/" />
+  </div></article>
+</Page>

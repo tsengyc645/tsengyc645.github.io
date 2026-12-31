@@ -1,0 +1,19 @@
+---
+import Archive from '../../layouts/Archive.astro';
+import { getPosts, tagUrl } from '../../lib/posts';
+import { pagePaths } from '../../lib/paging';
+
+export async function getStaticPaths() {
+  const all = await getPosts();
+  const tags = [...new Set(all.flatMap((p) => p.data.tags))];
+  return tags.flatMap((tag) => {
+    const posts = all.filter((p) => p.data.tags.includes(tag));
+    return pagePaths(posts.length).map(({ page, param }) => ({
+      params: { path: param ? `${tag}/${param}` : tag },
+      props: { tag, page, posts },
+    }));
+  });
+}
+const { tag, page, posts } = Astro.props;
+---
+<Archive label={`〈${tag}〉彙整頁面`} baseUrl={tagUrl(tag)} posts={posts} page={page} heading={tag} crumbs={[{ name: '首頁', url: '/' }, { name: tag }]} />

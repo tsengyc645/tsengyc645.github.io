@@ -1,0 +1,101 @@
+---
+import '../styles/theme.css';
+import '../styles/site.css';
+import { GA_ID, IS_TEST_SITE, SITE_NAME, SITE_URL } from '../site.config';
+import { buildFaq, buildGraph, type SchemaInput } from '../lib/schema';
+
+interface Props extends Partial<SchemaInput> {
+  title: string;
+  url: string;
+  crumbs: SchemaInput['crumbs'];
+  bodyClass?: string;
+  description?: string;
+  socialDescription?: string;
+  ogType?: 'website' | 'article' | 'profile';
+  readingMinutes?: number;
+  prev?: string;
+  next?: string;
+  noindex?: boolean;
+  shareImage?: string;
+}
+const p = Astro.props;
+const { title, url, description, bodyClass = '', ogType = 'article' } = p;
+const social = p.socialDescription ?? description;
+const abs = (s: string) => (s.startsWith('http') ? s : SITE_URL + s);
+const json = (o: object) => JSON.stringify(o).replace(/</g, '\\u003c');
+const graph = buildGraph({ ...p, type: p.type ?? 'WebPage' });
+const robots = IS_TEST_SITE || p.noindex ? 'noindex, follow' : 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1';
+---
+<!doctype html>
+<html lang="zh-TW">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content={robots} />
+    <title>{title}</title>
+    {description && <meta name="description" content={description} />}
+    <link rel="canonical" href={abs(url)} />
+    {p.prev && <link rel="prev" href={abs(p.prev)} />}
+    {p.next && <link rel="next" href={abs(p.next)} />}
+    <meta property="og:locale" content="zh_TW" />
+    <meta property="og:type" content={ogType} />
+    <meta property="og:title" content={title} />
+    {social && <meta property="og:description" content={social} />}
+    <meta property="og:url" content={abs(url)} />
+    <meta property="og:site_name" content={SITE_NAME} />
+    {p.article && p.published && <meta property="article:published_time" content={p.published} />}
+    {p.modified && <meta property="article:modified_time" content={p.modified} />}
+    {p.article && p.image && (
+      <>
+        <meta property="og:image" content={abs(p.image.url)} />
+        <meta property="og:image:width" content={String(p.image.width)} />
+        <meta property="og:image:height" content={String(p.image.height)} />
+      </>
+    )}
+    {p.shareImage && <meta property="og:image" content={abs(p.shareImage)} />}
+    {p.article && <meta name="author" content="曾嬿蓁" />}
+    <meta name="twitter:card" content="summary_large_image" />
+    {p.readingMinutes && (
+      <>
+        <meta name="twitter:label1" content="作者:" />
+        <meta name="twitter:data1" content="曾嬿蓁" />
+        <meta name="twitter:label2" content="預估閱讀時間" />
+        <meta name="twitter:data2" content={`${p.readingMinutes} 分鐘`} />
+      </>
+    )}
+    <script is:inline type="application/ld+json" set:html={json(graph)} />
+    {p.faq?.length ? <script is:inline type="application/ld+json" set:html={json(buildFaq(p.faq))} /> : null}
+    <link rel="alternate" type="application/rss+xml" title={`訂閱《${SITE_NAME}》`} href="/feed.xml" />
+    <link rel="icon" href="/wp-content/uploads/2024/06/cropped-Healthergo-logo-color2-32x32.jpg" sizes="32x32" />
+    <link rel="icon" href="/wp-content/uploads/2024/06/cropped-Healthergo-logo-color2-192x192.jpg" sizes="192x192" />
+    <link rel="apple-touch-icon" href="/wp-content/uploads/2024/06/cropped-Healthergo-logo-color2-180x180.jpg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400;600&family=Noto+Sans+TC:wght@400;500&display=swap" />
+    <slot name="head" />
+    {!IS_TEST_SITE && (
+      <>
+        <script is:inline async src={`https://www.googletagmanager.com/gtag/js?id=${GA_ID}`} />
+        <script is:inline define:vars={{ GA_ID }}>
+          window.dataLayer = window.dataLayer || [];
+          function gtag() { dataLayer.push(arguments); }
+          gtag('js', new Date());
+          gtag('config', GA_ID);
+          document.addEventListener('click', function (e) {
+            var a = e.target.closest && e.target.closest('a');
+            if (!a) return;
+            var h = a.getAttribute('href') || '';
+            var t = (a.textContent || '').trim();
+            if (/^mailto:/.test(h)) {
+              var type = /人因/.test(t) ? 'ergonomics_consult' : /職涯/.test(t) ? 'career_consult' : 'contact';
+              gtag('event', 'generate_lead', { lead_type: type, button_text: t.slice(0, 40), page_path: location.pathname });
+            } else if (a.classList.contains('hg-btn')) {
+              gtag('event', 'cta_click', { button_text: t.slice(0, 40), page_path: location.pathname });
+            }
+          }, true);
+        </script>
+      </>
+    )}
+  </head>
+  <body class={bodyClass}><slot /></body>
+</html>

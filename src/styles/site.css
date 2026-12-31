@@ -1,0 +1,5 @@
+/* 原本由外掛程式加上的樣式 */
+.readingProgressbar{display:block;position:fixed;top:0;bottom:auto;height:5px;background-color:#f9bc14;color:#f0871e}
+.readingProgressbar::-webkit-progress-bar{background-color:transparent}
+.readingProgressbar::-webkit-progress-value{background-color:#f0871e}
+.readingProgressbar::-moz-progress-bar{background-color:#f0871e}
